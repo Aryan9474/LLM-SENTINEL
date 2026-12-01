@@ -1,0 +1,41 @@
+{
+    "project": "LLM Sentinel",
+    "dataset": "neuralchemy/prompt-injection-binary",
+    "model": "TF-IDF + Logistic Regression",
+    "training_samples": 25633,
+    "validation_samples": 3298,
+    "testing_samples": 3211,
+    "validation_results": {
+        "accuracy": 0.9808975136446331,
+        "precision": 0.9898125509372453,
+        "recall": 0.984596676124848,
+        "f1_score": 0.9871977240398293,
+        "confusion_matrix": [
+            [
+                806,
+                25
+            ],
+            [
+                38,
+                2429
+            ]
+        ]
+    },
+    "test_results": {
+        "accuracy": 0.9856742447835565,
+        "precision": 0.9904246461282264,
+        "recall": 0.9904246461282264,
+        "f1_score": 0.9904246461282264,
+        "confusion_matrix": [
+            [
+                786,
+                23
+            ],
+            [
+                23,
+                2379
+            ]
+        ]
+    },
+    "generated_at_utc": "2026-11-11T15:20:50.807490+00:00"
+}
