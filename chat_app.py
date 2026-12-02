@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import streamlit as st
+import os
 
 
 # ============================================================
@@ -15,8 +16,10 @@ import streamlit as st
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "data" / "chat_history.db"
-API_URL = "http://127.0.0.1:8000"
-
+API_URL = os.getenv(
+    "API_URL",
+    "http://127.0.0.1:8000"
+).rstrip("/")
 
 # ============================================================
 # DATABASE
