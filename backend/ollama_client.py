@@ -1,18 +1,40 @@
+import os
 import httpx
 
-OLLAMA_URL = "http://localhost:11434/api/chat"
+# ============================================================
+# CONFIGURATION
+# ============================================================
 
-MODEL_NAME = "llama3.2:3b"
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
+
+OLLAMA_URL = os.getenv(
+    "OLLAMA_URL",
+    "http://localhost:11434/api/chat"
+)
+
+OLLAMA_MODEL = os.getenv(
+    "OLLAMA_MODEL",
+    "llama3.2:3b"
+)
+
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+
+GROQ_MODEL = os.getenv(
+    "GROQ_MODEL",
+    "llama-3.3-70b-versatile"
+)
 
 
-def generate_response(prompt: str) -> str:
-    """
-    Sends a prompt to the locally running Ollama model
-    and returns the generated response.
-    """
+# ============================================================
+# OLLAMA LOCAL INFERENCE
+# ============================================================
+
+def generate_with_ollama(prompt: str) -> str:
 
     payload = {
-        "model": MODEL_NAME,
+        "model": OLLAMA_MODEL,
         "messages": [
             {
                 "role": "user",
@@ -49,4 +71,88 @@ def generate_response(prompt: str) -> str:
     except (KeyError, ValueError):
         raise RuntimeError(
             "Invalid response received from Ollama."
+        )
+
+
+# ============================================================
+# GROQ CLOUD INFERENCE
+# ============================================================
+
+def generate_with_groq(prompt: str) -> str:
+
+    if not GROQ_API_KEY:
+        raise RuntimeError(
+            "GROQ_API_KEY is not configured."
+        )
+
+    payload = {
+        "model": GROQ_MODEL,
+        "messages": [
+            {
+                "role": "user",
+                "content": prompt
+            }
+        ],
+        "stream": False
+    }
+
+    headers = {
+        "Authorization": f"Bearer {GROQ_API_KEY}",
+        "Content-Type": "application/json"
+    }
+
+    try:
+        response = httpx.post(
+            GROQ_URL,
+            headers=headers,
+            json=payload,
+            timeout=90.0
+        )
+
+        response.raise_for_status()
+
+        result = response.json()
+
+        return result["choices"][0]["message"]["content"]
+
+    except httpx.HTTPStatusError as exc:
+        raise RuntimeError(
+            f"Groq API returned HTTP {exc.response.status_code}. "
+            "Check your API key, model availability and usage limits."
+        )
+
+    except httpx.TimeoutException:
+        raise RuntimeError(
+            "Groq API request timed out."
+        )
+
+    except httpx.RequestError:
+        raise RuntimeError(
+            "Could not connect to Groq API."
+        )
+
+    except (KeyError, IndexError, TypeError, ValueError):
+        raise RuntimeError(
+            "Invalid response received from Groq API."
+        )
+
+
+# ============================================================
+# MAIN GENERATION FUNCTION
+# ============================================================
+
+def generate_response(prompt: str) -> str:
+
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise ValueError("Prompt cannot be empty.")
+
+    if LLM_PROVIDER == "ollama":
+        return generate_with_ollama(prompt)
+
+    elif LLM_PROVIDER == "groq":
+        return generate_with_groq(prompt)
+
+    else:
+        raise RuntimeError(
+            f"Unsupported LLM provider: {LLM_PROVIDER}"
         )
