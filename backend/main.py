@@ -1,4 +1,10 @@
-from fastapi import FastAPI, HTTPException, Request
+import hmac
+import json
+import os
+from collections import deque
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request, Header, Query
 from pydantic import BaseModel, Field
 
 from backend.ollama_client import generate_response
@@ -175,7 +181,72 @@ def health():
         "version": "0.4.0"
     }
 
+# ============================================================
+# SECURE ADMIN AUDIT EVENTS ENDPOINT
+# ============================================================
 
+@app.get("/admin/audit-events")
+def get_audit_events(
+    x_audit_api_key: str = Header(default=None, alias="X-Audit-API-Key"),
+    limit: int = Query(default=500, ge=1, le=1000)
+):
+
+    expected_key = os.getenv("LLM_SENTINEL_AUDIT_API_KEY")
+
+    # Fail closed if the API key is not configured
+    if not expected_key:
+        raise HTTPException(
+            status_code=503,
+            detail="Audit API is not configured"
+        )
+
+    # Verify the API key securely
+    if not x_audit_api_key or not hmac.compare_digest(
+        x_audit_api_key,
+        expected_key
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Unauthorized"
+        )
+
+    # Audit log location
+    audit_file = (
+        Path(__file__).resolve().parent.parent
+        / "logs"
+        / "audit.jsonl"
+    )
+
+    if not audit_file.exists():
+        return {
+            "count": 0,
+            "events": []
+        }
+
+    events = deque(maxlen=limit)
+
+    try:
+        with open(audit_file, "r", encoding="utf-8") as file:
+            for line in file:
+                try:
+                    event = json.loads(line.strip())
+
+                    if isinstance(event, dict):
+                        events.append(event)
+
+                except json.JSONDecodeError:
+                    continue
+
+    except OSError:
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to read audit logs"
+        )
+
+    return {
+        "count": len(events),
+        "events": list(events)
+    }
 # ============================================================
 # PROMPT INSPECTION ENDPOINT
 # ============================================================
