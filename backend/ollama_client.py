@@ -100,7 +100,11 @@ def generate_with_groq(prompt: str) -> str:
 
     payload = {
         "model": GROQ_MODEL,
-        "messages": [
+            "messages": [
+            {
+                "role": "system",
+                "content": SYSTEM_PROMPT
+            },
             {
                 "role": "user",
                 "content": prompt
