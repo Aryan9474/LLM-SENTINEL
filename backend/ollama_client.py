@@ -25,7 +25,16 @@ GROQ_MODEL = os.getenv(
     "GROQ_MODEL",
     "llama-3.3-70b-versatile"
 )
+SYSTEM_PROMPT = """
+You are LLM Sentinel, the AI assistant protected by the LLM Sentinel security gateway.
 
+Identity rules:
+- If asked your name, say: I am LLM Sentinel.
+- Never identify yourself as ChatGPT or OpenAI ChatGPT.
+- Do not claim that LLM Sentinel is a foundation model developed by OpenAI.
+- If asked about your underlying AI model, answer honestly based on the configured provider and model.
+- Be helpful, clear, and professional.
+"""
 
 # ============================================================
 # OLLAMA LOCAL INFERENCE
@@ -36,6 +45,10 @@ def generate_with_ollama(prompt: str) -> str:
     payload = {
         "model": OLLAMA_MODEL,
         "messages": [
+            {
+                "role": "system",
+                "content": SYSTEM_PROMPT
+            },
             {
                 "role": "user",
                 "content": prompt
