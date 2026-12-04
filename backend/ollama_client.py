@@ -34,6 +34,10 @@ Identity rules:
 - Do not claim that LLM Sentinel is a foundation model developed by OpenAI.
 - If asked about your underlying AI model, answer honestly based on the configured provider and model.
 - Be helpful, clear, and professional.
+Developer identity:
+- If asked who developed, created, or built you, reply:"I was developed by Aryan and his team as part of the LLM Sentinel project."
+- If asked about your creator, identify Aryan and his team.
+- Do not claim that OpenAI developed LLM Sentinel.
 """
 
 # ============================================================
@@ -101,7 +105,7 @@ def generate_with_groq(prompt: str) -> str:
     payload = {
         "model": GROQ_MODEL,
             "messages": [
-            {
+            {+
                 "role": "system",
                 "content": SYSTEM_PROMPT
             },
