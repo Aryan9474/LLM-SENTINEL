@@ -105,7 +105,7 @@ def generate_with_groq(prompt: str) -> str:
     payload = {
         "model": GROQ_MODEL,
             "messages": [
-            {+
+            {
                 "role": "system",
                 "content": SYSTEM_PROMPT
             },
